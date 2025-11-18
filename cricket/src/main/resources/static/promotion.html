@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Promotion Results</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f9f9f9;
+        text-align: center;
+    }
+    h1 {
+        color: #333;
+        margin-top: 20px;
+    }
+    #topTeams {
+        list-style: none;
+        padding: 0;
+    }
+    #topTeams li {
+        background: white;
+        margin: 10px auto;
+        width: 60%;
+        padding: 10px;
+        border-radius: 8px;
+        box-shadow: 0 0 5px rgba(0,0,0,0.1);
+    }
+</style>
+</head>
+<body>
+<div style="background:#333;padding:10px;text-align:center;">
+    <a href="index.html" style="color:white;margin:0 15px;text-decoration:none;">Home</a>
+    <a href="teams.html" style="color:white;margin:0 15px;text-decoration:none;">Teams</a>
+    <a href="players.html" style="color:white;margin:0 15px;text-decoration:none;">Players</a>
+    <a href="drawsheet.html" style="color:white;margin:0 15px;text-decoration:none;">Draw Sheets</a>
+    <a href="promotion.html" style="color:white;margin:0 15px;text-decoration:none;">Top Teams</a>
+</div>
+
+    <h1>Top Teams for Championship</h1>
+    <ul id="topTeams"></ul>
+
+    <script>
+        fetch('/teams') // You can filter top teams by your criteria on backend or manually
+            .then(res => res.json())
+            .then(teams => {
+                const topTeamsList = document.getElementById('topTeams');
+                topTeamsList.innerHTML = '';
+                const topTeams = teams.slice(0, 4); // Example: top 4 teams
+                topTeams.forEach(t => {
+                    const li = document.createElement('li');
+                    li.textContent = `${t.name} (${t.institute}) - Captain: ${t.captain}`;
+                    topTeamsList.appendChild(li);
+                });
+            });
+    </script>
+</body>
+</html>

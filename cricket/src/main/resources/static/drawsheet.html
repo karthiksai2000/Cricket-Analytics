@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Draw Sheets</title>
+    <style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f9f9f9;
+        text-align: center;
+    }
+    h1 {
+        color: #333;
+        margin-top: 20px;
+    }
+    button {
+        padding: 10px 20px;
+        margin: 15px;
+        background-color: #007BFF;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+    button:hover {
+        background-color: #0056b3;
+    }
+    #pools {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 20px;
+    }
+    #pools div {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 0 6px rgba(0,0,0,0.1);
+        padding: 15px;
+        width: 250px;
+        text-align: left;
+    }
+    ul {
+        list-style-type: none;
+        padding-left: 10px;
+    }
+    li {
+        padding: 3px 0;
+    }
+</style>
+    
+</head>
+<body>
+<div style="background:#333;padding:10px;text-align:center;">
+    <a href="index.html" style="color:white;margin:0 15px;text-decoration:none;">Home</a>
+    <a href="teams.html" style="color:white;margin:0 15px;text-decoration:none;">Teams</a>
+    <a href="players.html" style="color:white;margin:0 15px;text-decoration:none;">Players</a>
+    <a href="drawsheet.html" style="color:white;margin:0 15px;text-decoration:none;">Draw Sheets</a>
+    <a href="promotion.html" style="color:white;margin:0 15px;text-decoration:none;">Top Teams</a>
+</div>
+
+    <h1>Draw Sheets</h1>
+    <button id="generate">Generate Pools of 8</button>
+    <div id="pools"></div>
+
+    <script>
+        document.getElementById('generate').addEventListener('click', () => {
+            fetch('/teams')
+                .then(res => res.json())
+                .then(teams => {
+                    const poolsDiv = document.getElementById('pools');
+                    poolsDiv.innerHTML = '';
+
+                    let poolNum = 1;
+                    for(let i = 0; i < teams.length; i += 8) {
+                        const poolTeams = teams.slice(i, i + 8);
+                        const poolDiv = document.createElement('div');
+                        poolDiv.innerHTML = `<h3>Pool ${poolNum}</h3><ul>` + 
+                            poolTeams.map(t => `<li>${t.name} (${t.institute})</li>`).join('') +
+                            '</ul>';
+                        poolsDiv.appendChild(poolDiv);
+                        poolNum++;
+                    }
+                });
+        });
+    </script>
+</body>
+</html>

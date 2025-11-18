@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Manage Players</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        label { display: block; margin-top: 10px; }
+        button { margin-top: 15px; padding: 8px 12px; }
+        table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        .actions button { margin-right: 5px; }
+        .navbar {
+            background:#333; padding:10px; text-align:center;
+        }
+        .navbar a {
+            color:white; margin:0 15px; text-decoration:none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <div class="navbar">
+        <a href="index.html">Home</a>
+        <a href="teams.html">Teams</a>
+        <a href="players.html">Players</a>
+        <a href="drawsheet.html">Draw Sheets</a>
+        <a href="promotion.html">Top Teams</a>
+    </div>
+
+    <h1>Player Management</h1>
+
+    <form id="playerForm">
+        <input type="hidden" id="playerId">
+
+        <label>Name: <input type="text" id="name" required></label>
+        <label>Registration Number: <input type="text" id="regNumber" required></label>
+        <label>Year: <input type="number" id="year" required></label>
+        <label>Branch: <input type="text" id="branch" required></label>
+        <label>Section: <input type="text" id="section" required></label>
+        <label>Mobile Number: <input type="text" id="mobile" required></label>
+        <label>Team:
+            <select id="teamSelect" required>
+                <option value="">Select Team</option>
+            </select>
+        </label>
+
+        <button type="submit" id="submitBtn">Add Player</button>
+        <button type="button" id="cancelEdit" style="display:none;">Cancel Edit</button>
+    </form>
+
+    <h2>All Players</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Player Name</th>
+                <th>Reg. Number</th>
+                <th>Year</th>
+                <th>Branch</th>
+                <th>Section</th>
+                <th>Mobile</th>
+                <th>Team</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="playerTableBody"></tbody>
+    </table>
+
+    <script>
+        const teamSelect = document.getElementById("teamSelect");
+        const form = document.getElementById("playerForm");
+        const playerTableBody = document.getElementById("playerTableBody");
+        const submitBtn = document.getElementById("submitBtn");
+        const cancelEdit = document.getElementById("cancelEdit");
+        const playerIdInput = document.getElementById("playerId");
+
+        // Fetch all teams
+        fetch('/teams')
+            .then(res => res.json())
+            .then(teams => {
+                teams.forEach(team => {
+                    const option = document.createElement('option');
+                    option.value = team.id;
+                    option.text = team.name;
+                    teamSelect.add(option);
+                });
+            });
+
+        // Fetch all players
+        function fetchPlayers() {
+            fetch('/players')
+                .then(res => res.json())
+                .then(players => {
+                    playerTableBody.innerHTML = '';
+                    players.forEach(p => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${p.id}</td>
+                            <td>${p.name}</td>
+                            <td>${p.registrationNumber}</td>
+                            <td>${p.year}</td>
+                            <td>${p.branch}</td>
+                            <td>${p.section}</td>
+                            <td>${p.mobileNumber}</td>
+                            <td>${p.team ? p.team.name : 'N/A'}</td>
+                            <td class="actions">
+                                <button onclick="editPlayer(${p.id})">Edit</button>
+                                <button onclick="deletePlayer(${p.id})">Delete</button>
+                            </td>
+                        `;
+                        playerTableBody.appendChild(tr);
+                    });
+                });
+        }
+
+        fetchPlayers();
+
+        // Add or Update player
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const data = {
+                name: document.getElementById("name").value,
+                registrationNumber: document.getElementById("regNumber").value,
+                year: parseInt(document.getElementById("year").value),
+                branch: document.getElementById("branch").value,
+                section: document.getElementById("section").value,
+                mobileNumber: document.getElementById("mobile").value,
+                team: { id: parseInt(teamSelect.value) }
+            };
+
+            const playerId = playerIdInput.value;
+            const method = playerId ? 'PUT' : 'POST';
+            const url = playerId ? `/players/${playerId}` : '/players';
+
+            fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(res => {
+                if(res.ok) return res.json();
+                else throw new Error("Failed to save player");
+            })
+            .then(() => {
+                alert(`Player ${playerId ? 'updated' : 'added'} successfully!`);
+                fetchPlayers();
+                form.reset();
+                playerIdInput.value = '';
+                submitBtn.textContent = 'Add Player';
+                cancelEdit.style.display = 'none';
+            })
+            .catch(err => alert(err.message));
+        });
+
+        // Edit player
+        window.editPlayer = function(id) {
+            fetch(`/players/${id}`)
+                .then(res => res.json())
+                .then(p => {
+                    playerIdInput.value = p.id;
+                    document.getElementById("name").value = p.name;
+                    document.getElementById("regNumber").value = p.registrationNumber;
+                    document.getElementById("year").value = p.year;
+                    document.getElementById("branch").value = p.branch;
+                    document.getElementById("section").value = p.section;
+                    document.getElementById("mobile").value = p.mobileNumber;
+                    teamSelect.value = p.team.id;
+
+                    submitBtn.textContent = "Update Player";
+                    cancelEdit.style.display = "inline-block";
+                });
+        }
+
+        // Cancel Edit
+        cancelEdit.addEventListener('click', () => {
+            form.reset();
+            playerIdInput.value = '';
+            submitBtn.textContent = 'Add Player';
+            cancelEdit.style.display = 'none';
+        });
+
+        // Delete player
+        window.deletePlayer = function(id) {
+            if(confirm("Are you sure you want to delete this player?")) {
+                fetch(`/players/${id}`, { method: 'DELETE' })
+                    .then(res => {
+                        if(res.ok) {
+                            alert("Player deleted!");
+                            fetchPlayers();
+                        } else {
+                            throw new Error("Failed to delete player");
+                        }
+                    })
+                    .catch(err => alert(err.message));
+            }
+        }
+    </script>
+</body>
+</html>

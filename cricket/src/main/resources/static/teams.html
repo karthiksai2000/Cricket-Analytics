@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Manage Teams</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        label { display: block; margin-top: 10px; }
+        button { margin-top: 15px; padding: 8px 12px; }
+        table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        .actions button { margin-right: 5px; }
+        .navbar {
+            background:#333; padding:10px; text-align:center;
+        }
+        .navbar a {
+            color:white; margin:0 15px; text-decoration:none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <div class="navbar">
+        <a href="index.html">Home</a>
+        <a href="teams.html">Teams</a>
+        <a href="players.html">Players</a>
+        <a href="drawsheet.html">Draw Sheets</a>
+        <a href="promotion.html">Top Teams</a>
+    </div>
+
+    <h1>Team Management</h1>
+
+    <form id="teamForm">
+        <input type="hidden" id="teamId">
+
+        <label>Team Name: <input type="text" id="teamName" required></label>
+        <label>Institute Name: <input type="text" id="institute" required></label>
+        <label>Captain: <input type="text" id="captain" required></label>
+        <label>Vice-Captain: <input type="text" id="viceCaptain" required></label>
+
+        <button type="submit" id="submitBtn">Add Team</button>
+        <button type="button" id="cancelEdit" style="display:none;">Cancel Edit</button>
+    </form>
+
+    <h2>All Teams</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Team Name</th>
+                <th>Institute</th>
+                <th>Captain</th>
+                <th>Vice-Captain</th>
+                <th>Player Count</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="teamTableBody"></tbody>
+    </table>
+
+    <script>
+        const form = document.getElementById("teamForm");
+        const teamTableBody = document.getElementById("teamTableBody");
+        const teamIdInput = document.getElementById("teamId");
+        const submitBtn = document.getElementById("submitBtn");
+        const cancelEdit = document.getElementById("cancelEdit");
+
+        // Fetch all teams
+        function fetchTeams() {
+            fetch('/teams')
+                .then(res => res.json())
+                .then(teams => {
+                    teamTableBody.innerHTML = '';
+                    teams.forEach(t => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${t.id}</td>
+                            <td>${t.name}</td>
+                            <td>${t.institute}</td>
+                            <td>${t.captain}</td>
+                            <td>${t.viceCaptain}</td>
+                            <td>${t.players ? t.players.length : 0}</td>
+                            <td class="actions">
+                                <button onclick="editTeam(${t.id})">Edit</button>
+                                <button onclick="deleteTeam(${t.id})">Delete</button>
+                            </td>
+                        `;
+                        teamTableBody.appendChild(tr);
+                    });
+                });
+        }
+
+        fetchTeams();
+
+        // Add or Update Team
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+
+            const data = {
+                name: document.getElementById("teamName").value,
+                institute: document.getElementById("institute").value,
+                captain: document.getElementById("captain").value,
+                viceCaptain: document.getElementById("viceCaptain").value
+            };
+
+            const teamId = teamIdInput.value;
+            const method = teamId ? 'PUT' : 'POST';
+            const url = teamId ? `/teams/${teamId}` : '/teams';
+
+            fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(res => {
+                if (res.ok) return res.json();
+                else throw new Error("Failed to save team");
+            })
+            .then(() => {
+                alert(`Team ${teamId ? 'updated' : 'added'} successfully!`);
+                form.reset();
+                teamIdInput.value = '';
+                submitBtn.textContent = "Add Team";
+                cancelEdit.style.display = "none";
+                fetchTeams();
+            })
+            .catch(err => alert(err.message));
+        });
+
+        // Edit Team
+        window.editTeam = function(id) {
+            fetch(`/teams/${id}`)
+                .then(res => res.json())
+                .then(t => {
+                    teamIdInput.value = t.id;
+                    document.getElementById("teamName").value = t.name;
+                    document.getElementById("institute").value = t.institute;
+                    document.getElementById("captain").value = t.captain;
+                    document.getElementById("viceCaptain").value = t.viceCaptain;
+
+                    submitBtn.textContent = "Update Team";
+                    cancelEdit.style.display = "inline-block";
+                });
+        }
+
+        // Cancel edit
+        cancelEdit.addEventListener('click', () => {
+            form.reset();
+            teamIdInput.value = '';
+            submitBtn.textContent = 'Add Team';
+            cancelEdit.style.display = 'none';
+        });
+
+        // Delete Team
+        window.deleteTeam = function(id) {
+            if (confirm("Are you sure you want to delete this team?")) {
+                fetch(`/teams/${id}`, { method: 'DELETE' })
+                    .then(res => {
+                        if (res.ok) {
+                            alert("Team deleted!");
+                            fetchTeams();
+                        } else {
+                            throw new Error("Failed to delete team");
+                        }
+                    })
+                    .catch(err => alert(err.message));
+            }
+        }
+    </script>
+
+</body>
+</html>
